@@ -88,7 +88,7 @@ export function toggleDayOff(overrides, weekNumber, day, currentState) {
 }
 
 /**
- * Why a source week cannot be selected: 'target_missing' (the target file has no sheet for it),
+ * Why a source week cannot be selected: 'target_missing' (the target file has no timetable for it),
  * 'has_data' (the target sheet is already filled) or 'error' (sheet unreadable, duplicate, …).
  */
 export function weekProblem(week) {
@@ -115,10 +115,10 @@ export function unavailableGroups(weeks) {
   const list = (nums) => nums.map((n) => `Tuần ${n}`).join(', ')
   const groups = []
   if (grouped.target_missing.length) {
-    groups.push({ tone: 'amber', title: 'File đích không có sheet cho tuần này', text: `${list(grouped.target_missing)} — dùng file đích chỉ có một sheet (ví dụ file mẫu) hoặc thêm sheet “TUẦN n”.` })
+    groups.push({ tone: 'amber', title: 'File đích không có thời khóa biểu cho tuần này', text: `${list(grouped.target_missing)} — dùng file đích chỉ có một sheet, hoặc thêm sheet “MẪU”.` })
   }
   if (grouped.has_data.length) {
-    groups.push({ tone: 'gray', title: 'Sheet đã có dữ liệu (bỏ qua)', text: `${list(grouped.has_data)} — muốn làm lại thì dùng sheet tuần còn trống.` })
+    groups.push({ tone: 'gray', title: 'File đích đã có tên bài (bỏ qua)', text: `${list(grouped.has_data)} — hãy dùng file đích để trống cột Tên bài.` })
   }
   return [...groups, ...others]
 }

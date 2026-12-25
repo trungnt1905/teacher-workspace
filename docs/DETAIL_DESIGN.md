@@ -30,6 +30,7 @@
 | 1.15 | 23/11/2026 | File chỉ có một sheet `MẪU` (file một tuần tạo từ mẫu) → sheet đó là tuần, số tuần lấy từ `A1`. |
 | 1.16 | 23/11/2026 | Danh sách tuần lấy từ **file nguồn**. File đích một sheet (tên không phải “TUẦN n”) nhận bất kỳ tuần được chọn, mỗi lần một tuần (`single_target_sheet`, `max_weeks: 1`); file đích nhiều sheet “TUẦN n” ghép theo số tuần. |
 | 1.17 | 23/11/2026 | File đích một sheet: tên tab đổi thành “TUẦN n” theo tuần được chọn (`sheet_rename` ở bước xem trước, `renamed_sheets` ở kết quả). |
+| 1.18 | 25/12/2026 | File đích chỉ cung cấp thời khóa biểu: file một sheet tên gì cũng dùng được cho mọi tuần của file nguồn, chọn nhiều tuần cùng lúc (bỏ `single_target_sheet`, `max_weeks`, `renamed_sheets`); file nhiều sheet dùng “TUẦN n”, thiếu thì dùng `MẪU`. **Mỗi tuần một file kết quả**, link tải riêng `/download/{week}`. |
 
 ------------------------------------------------------------------------
 
@@ -84,7 +85,7 @@ Teacher Workspace là workspace trực tuyến giúp giáo viên quản lý và 
 1. **MVP nhỏ, kiến trúc có đường mở rộng:** không xây dựng microservice hoặc database nếu chưa có nhu cầu thực tế.
 2. **Nghiệp vụ xác định bằng code:** phân phối tiết học, đối chiếu môn, kiểm tra số lượng phải do Python xử lý theo quy tắc rõ ràng, không giao cho AI.
 3. **Không phá vỡ file gốc:** file nguồn và file đích không bao giờ bị ghi đè; kết quả luôn là một file mới.
-4. **Hệ thống chỉ ghi giá trị, không đụng định dạng:** sheet tuần do giáo viên chuẩn bị sẵn bằng cách copy sheet `MẪU` trong Excel. Hệ thống chỉ ghi giá trị vào các ô đã xác định, không copy sheet, không thay style.
+4. **Hệ thống chỉ ghi giá trị, không đụng định dạng:** sheet thời khóa biểu do giáo viên chuẩn bị bằng Excel. Hệ thống chỉ ghi giá trị vào các ô đã xác định, không thay style; file kết quả chỉ giữ sheet của tuần đó.
 5. **Có preview và kiểm tra trước khi xuất:** không tạo file kết quả âm thầm; mọi môn bị bỏ qua đều được báo rõ lý do.
 6. **An toàn hơn đầy đủ:** khi không chắc chắn (lệch số tiết, ngày nghỉ, tên môn lạ), hệ thống bỏ qua phần đó và báo giáo viên tự điều chỉnh, không đoán.
 7. **Bảo vệ dữ liệu giáo viên/học sinh:** không public file upload; không gửi dữ liệu học sinh đến AI trong MVP.
@@ -106,7 +107,7 @@ Teacher Workspace là workspace trực tuyến giúp giáo viên quản lý và 
 
 ### B. Đồng bộ lịch báo giảng Excel
 
-- Hướng dẫn giáo viên chuẩn bị file đích (copy sheet `MẪU` thành các sheet tuần).
+- Hướng dẫn giáo viên chuẩn bị file đích (một file mẫu có thời khóa biểu, cột Tên bài để trống).
 - Upload file nguồn và file đích.
 - Đọc danh sách sheet tuần từ file nguồn và trạng thái sheet tuần tương ứng trong file đích.
 - Chọn một hoặc nhiều tuần.
@@ -114,7 +115,7 @@ Teacher Workspace là workspace trực tuyến giúp giáo viên quản lý và 
 - Phân tích dữ liệu từng tuần: đối chiếu số tiết theo môn, phát hiện ngày nghỉ.
 - Preview dữ liệu dự kiến và danh sách môn bị bỏ qua.
 - Xác nhận xử lý.
-- Tạo workbook kết quả để tải xuống.
+- Tạo workbook kết quả, mỗi tuần một file, có link tải riêng.
 - Giữ nguyên file nguồn và file đích.
 - Dọn file tạm sau khi hoàn tất hoặc hết hạn.
 
@@ -134,7 +135,7 @@ Chưa triển khai ở phiên bản đầu:
 - Database nghiệp vụ.
 - Quản lý nhiều tài khoản và phân quyền.
 - Quản lý nhiều trường/lớp/năm học.
-- Tự động copy sheet `MẪU` để tạo sheet tuần (xem mục 21).
+- Gộp nhiều tuần vào một file kết quả (nhiều sheet).
 - Tự động dồn bài sang tuần sau khi lệch số tiết (xem mục 21).
 - Hỗ trợ file `.xls` hoặc định dạng khác `.xlsx`.
 - Lưu thư viện giáo án dài hạn.
@@ -170,11 +171,15 @@ Hai file có cấu trúc bảng gần như giống hệt nhau. Khác biệt ch�
 
 **\[ĐÃ CHỐT 23/11/2026\]** File chuẩn hiện tại là **`MAU_LBG.xlsx`** (tiêu đề `A1`, hàng tiêu đề cột ở dòng 3, tiết học dòng 4–35, ngày ký `E36`). Các file cũ (như `LBG_mau.xlsx`, bảng bắt đầu sớm hơn 1 dòng) vẫn đọc được: hệ thống thử tọa độ cố định của file chuẩn trước, không khớp thì **tự tìm bảng theo nội dung** (mục 8.2). Dùng một parser cho cả hai file; file nguồn và file đích có thể khác bố cục.
 
-**\[ĐÃ CHỐT 23/11/2026, sửa lần 2\] Mỗi tuần thường là một file riêng; danh sách tuần lấy từ FILE NGUỒN.** Giáo viên chọn tuần trong các tuần của file nguồn (số tuần lấy từ tên sheet `TUẦN n`, hoặc từ ô `A1` nếu tên sheet khác; file nguồn chỉ có một sheet `MẪU` thì tuần lấy từ `A1`). Tuần được chọn ghi vào file đích như sau:
+**\[ĐÃ CHỐT 25/12/2026\] File đích chỉ cung cấp thời khóa biểu; tuần lấy từ FILE NGUỒN; mỗi tuần được chọn tạo ra một file kết quả riêng.** Giáo viên chọn một hoặc nhiều tuần trong các tuần của file nguồn (số tuần lấy từ tên sheet `TUẦN n`, hoặc từ ô `A1` nếu tên sheet khác; file nguồn chỉ có một sheet `MẪU` thì tuần lấy từ `A1`). Ví dụ file nguồn có tuần 1–19, file đích có một sheet: chọn được bất kỳ tuần nào, không phải sửa tên sheet.
 
-- **File đích chỉ có một sheet và tên sheet không phải “TUẦN n”** (ví dụ `MẪU`, `Sheet1` — file một tuần tạo từ mẫu): sheet đó nhận **bất kỳ tuần nào** được chọn, **mỗi lần một tuần**. Tên bài, đồ dùng, tiêu đề và ngày tháng của tuần đó được điền vào, và **tên tab đổi thành “TUẦN n”** (ví dụ `MẪU` → `TUẦN 8`; đã chốt 23/11/2026). Đổi tên bằng cách sửa `xl/workbook.xml` (kèm tên sheet trong vùng in/tên vùng) và `docProps/app.xml`; màn xem trước và kết quả hiển thị việc đổi tên.
-- **File đích có các sheet “TUẦN n”** (hoặc nhiều sheet có `A1` “TUẦN n…”): tuần nào có sheet tương ứng thì điền vào sheet đó; tuần không có sheet → `TARGET_WEEK_SHEET_MISSING`. Sheet `MẪU` trong file nhiều sheet bị bỏ qua.
-- File đích nhiều sheet mà không sheet nào là tuần → `NO_TARGET_WEEK_SHEETS`.
+Sheet thời khóa biểu dùng cho tuần n:
+
+1. File đích chỉ có **một sheet** → dùng sheet đó cho mọi tuần, **tên sheet và `A1` là gì cũng được** (kể cả `TUẦN 1`).
+2. File đích nhiều sheet → dùng sheet “TUẦN n” nếu có (tuần có thời khóa biểu riêng), nếu không thì dùng sheet `MẪU`.
+3. Nhiều sheet, không có “TUẦN n” lẫn `MẪU` → `TARGET_WEEK_SHEET_MISSING` cho tuần đó; không có sheet nào dùng được → `NO_TARGET_WEEK_SHEETS`.
+
+File kết quả của tuần n là bản sao của file đích **chỉ giữ sheet đó**, tab tên “TUẦN n” (giữ nguyên nếu tên đã chỉ đúng tuần, ví dụ `TUẦN 08`). Cột Tên bài của sheet thời khóa biểu phải để trống (mục 4.5).
 
 ## 4.2. File nguồn
 
@@ -194,50 +199,34 @@ File nguồn không quyết định thời khóa biểu của lớp đích.
 
 File đích quyết định cấu trúc và thời khóa biểu đầu ra:
 
-- Có thể có sheet `MẪU` — mẫu chuẩn để giáo viên copy ra sheet tuần. **\[ĐÃ CHỐT 20/11/2026\] Không bắt buộc**: hệ thống chỉ đọc/ghi các sheet tuần; file đích chỉ gồm các sheet tuần vẫn xử lý được.
-- Có các **sheet tuần do giáo viên tự tạo** bằng cách copy sheet `MẪU` trong Excel (mục 4.4).
-- Thứ tự môn học theo từng ngày/tiết **trên mỗi sheet tuần** là thời khóa biểu của lớp đích cho tuần đó.
-- Các vị trí môn học trên sheet tuần là các slot sẽ nhận nội dung.
+- Có sheet thời khóa biểu, chọn theo mục 4.1: sheet duy nhất, sheet “TUẦN n” hoặc sheet `MẪU`.
+- Thứ tự môn học theo từng ngày/tiết **trên sheet được chọn** là thời khóa biểu của lớp đích cho tuần đó.
+- Các vị trí môn học trên sheet đó là các slot sẽ nhận nội dung.
 - Giữ nguyên định dạng, cấu trúc và các thành phần của file đích.
 
-## 4.4. Chuẩn bị sheet tuần — giáo viên thực hiện \[ĐÃ CHỐT\]
+## 4.4. Chuẩn bị file đích \[ĐÃ CHỐT, sửa 25/12/2026\]
 
-Hệ thống **không** tự copy sheet `MẪU`. Giáo viên chuẩn bị file đích trước khi upload:
+Giáo viên chỉ cần **một file mẫu có thời khóa biểu của lớp**, cột Tên bài để trống. Không cần copy sheet, đổi tên sheet hay sửa ngày tháng cho từng tuần.
 
-1. Mở file đích bằng Excel.
-2. Chuột phải sheet `MẪU` → *Move or Copy* → tích *Create a copy*.
-3. Đổi tên bản sao theo tuần, ví dụ `TUẦN 12`.
-4. Lặp lại cho các tuần muốn đồng bộ.
-5. Nếu tuần nào có thời khóa biểu khác `MẪU`, giáo viên sửa trực tiếp môn học trên sheet tuần đó.
-6. Lưu file và upload.
-
-Lý do chọn cách này:
-
-- Excel copy sheet giữ đầy đủ 100% định dạng, thiết lập in, ảnh, freeze panes… — điều mà `openpyxl.copy_worksheet()` không đảm bảo (mục 5.3).
-- Hệ thống chỉ còn nhiệm vụ đọc và ghi giá trị ô, đơn giản và ít lỗi hơn.
-- Giáo viên kiểm soát được thời khóa biểu từng tuần (đổi TKB giữa kỳ, tuần đặc biệt).
-- Thao tác chỉ mất vài giây mỗi tuần.
-
-Giao diện phải có hướng dẫn ngắn kèm hình minh họa cho bước này.
+Tuần có thời khóa biểu khác: sửa cột Môn trên một bản sao của file mẫu rồi chạy riêng tuần đó, hoặc thêm sheet “TUẦN n” vào file đích nhiều sheet.
 
 ## 4.5. Trạng thái sheet tuần trong file đích \[ĐÃ CHỐT\]
 
-Danh sách tuần = **các tuần của file nguồn** (mục 4.1). Với mỗi tuần, hệ thống xác định sheet đích (sheet duy nhất của file đích, hoặc sheet “TUẦN n”) và phân loại:
+Danh sách tuần = **các tuần của file nguồn** (mục 4.1). Với mỗi tuần, hệ thống xác định sheet đích (mục 4.1) và phân loại:
 
 | Trạng thái | Điều kiện | Hành động |
 |---|---|---|
 | `ready` | Có sheet tuần, mọi ô tên bài đều trống | Xử lý |
-| `has_data` | Có sheet tuần, có ít nhất một ô tên bài đã có nội dung | **Không xử lý**, báo "Sheet TUẦN X đã có dữ liệu" |
+| `has_data` | Có sheet tuần, có ít nhất một ô tên bài đã có nội dung | **Không xử lý**, báo sheet đã có tên bài |
 | `invalid_structure` | Không tìm được bảng (theo tọa độ cố định lẫn theo nội dung), hoặc có ô gộp che ô tên bài/đồ dùng | **Không xử lý**, báo lý do |
-| `missing` | File đích có sheet “TUẦN n” nhưng không có sheet cho tuần này | **Không xử lý**, báo `TARGET_WEEK_SHEET_MISSING` |
+| `missing` | File đích nhiều sheet, không có “TUẦN n” cho tuần này lẫn `MẪU` | **Không xử lý**, báo `TARGET_WEEK_SHEET_MISSING` |
 
 Ghi chú:
 
 - So khớp sheet theo **số tuần** sau chuẩn hóa (mục 8.4), ví dụ `TUẦN 9` và `TUẦN 09` là cùng tuần.
 - Nếu file đích có hai sheet cùng số tuần → lỗi `DUPLICATE_WEEK_SHEET`, không xử lý tuần đó.
-- Quy tắc `has_data` cho phép làm việc tăng dần: giáo viên có thể upload file kết quả lần trước làm file đích cho lần sau; các tuần đã điền sẽ tự được bỏ qua.
-- Muốn xử lý lại một tuần: dùng sheet/file tuần còn trống.
-- File đích không có sheet tuần nào → lỗi `NO_TARGET_WEEK_SHEETS`.
+- File đích một sheet mà đã có tên bài (ví dụ lấy nhầm file kết quả lần trước) thì mọi tuần đều `has_data`: phải dùng file mẫu còn trống.
+- File đích nhiều sheet, không có “TUẦN n” lẫn `MẪU` → lỗi `NO_TARGET_WEEK_SHEETS`.
 
 ## 4.6. Phân phối nội dung theo môn
 
@@ -443,7 +432,7 @@ Quy tắc:
 
 - Copy **nguyên văn** chuỗi từ các ô trên của file nguồn sang sheet đích, kể cả dấu cách đầu dòng. Không tự dựng lại chuỗi, vì hai lớp cùng trường dùng chung lịch.
 - **\[ĐÃ CHỐT 20/11/2026\]** Với mỗi tuần được chọn và không bị chặn, tiêu đề tuần, ngày từng thứ và ngày ký **luôn** được sửa theo nguồn — kể cả khi không môn nào được điền. Chỉ ghi các ô có giá trị khác file đích (`header_changes`); màn xem trước liệt kê từng thay đổi “hiện tại → sẽ đổi thành”.
-- Tên tab chỉ bị đổi trong trường hợp file đích một sheet (mục 4.1): đổi thành “TUẦN n”. File đích có sheet “TUẦN n” thì không đổi tên tab.
+- Tên tab trong file kết quả là “TUẦN n” (mục 4.1); màn xem trước hiển thị việc đổi tên (`sheet_rename`).
 - Trước khi copy, parse để kiểm tra: số tuần trong `A1` khớp tên sheet; ngày trong `A3…A29` nằm trong khoảng ngày của `A1`; `E35` đúng mẫu "Ngày d tháng m năm yyyy". Không khớp → lỗi chặn tuần `INVALID_SOURCE_DATE`.
 - `E36` ("BGH duyệt") và hàng tiêu đề `A2:F2` là nội dung cố định, không ghi.
 - Không thay đổi ô nào ngoài các ô đã khai báo.
@@ -462,12 +451,11 @@ Quy tắc:
 
 ## 5.1. Nguyên tắc
 
-- Sheet tuần do giáo viên tạo bằng Excel, nên định dạng ban đầu là chuẩn.
+- Sheet thời khóa biểu do giáo viên tạo bằng Excel, nên định dạng ban đầu là chuẩn.
 - Hệ thống chỉ thay **giá trị** của các ô được khai báo trong template profile, bằng cách sửa trực tiếp XML (mục 5.3).
 - Không đổi style index của ô, kích thước dòng/cột, merged cells hay bất kỳ phần nào khác của file.
 - Không sao chép style từ file nguồn.
-- Không thay đổi sheet `MẪU`.
-- Không tạo, xóa hoặc đổi tên sheet.
+- Không tạo sheet mới. File kết quả của mỗi tuần chỉ giữ sheet của tuần đó, tab tên “TUẦN n”; các sheet khác không được đưa vào bản sao. File đích đã upload không bị sửa.
 
 ## 5.2. Không tự điều chỉnh format
 
@@ -784,7 +772,9 @@ Không nhồi toàn bộ logic Excel vào controller.
 - **Không dùng openpyxl để ghi** (mục 5.3).
 - Mở gói `.xlsx` đích bằng `zipfile`; ánh xạ tên sheet → part XML qua `xl/workbook.xml` và `xl/_rels/workbook.xml.rels`.
 - Với mỗi tuần `ready`: dùng `lxml` sửa các ô tiêu đề tuần, ngày, ngày ký, tên bài, đồ dùng theo mapping.
-- Giữ nguyên thuộc tính style `s`; không tạo ô mới; không tạo/xóa sheet.
+- Giữ nguyên thuộc tính style `s`; không tạo ô mới; không tạo sheet mới.
+- Khi bỏ các sheet khác khỏi bản sao: xóa sheet trong `workbook.xml`, rels, `[Content_Types].xml`, các part chỉ sheet đó dùng, `calcChain`, tên vùng trỏ tới sheet đó; cập nhật tên vùng của sheet được giữ. Bỏ danh sách tên sheet (tùy chọn) trong `docProps/app.xml`.
+- Sheet được giữ có công thức tham chiếu tên sheet khác (hoặc tên cũ của chính nó) → báo `INVALID_SHEET_STRUCTURE`, không tạo file hỏng.
 - Ghi gói mới: part không đổi thì copy nguyên byte, giữ thứ tự và metadata của các entry trong zip.
 
 ### `validators.py`
@@ -1020,7 +1010,7 @@ Không cần hiển thị toàn bộ workbook trong browser. Chỉ cần bảng 
 - Kiểm tra request generate trùng với request trong `analysis.json` và hash file chưa đổi; nếu khác → yêu cầu analyze lại.
 - Load workbook đích, ghi giá trị theo mapping trong `analysis.json`.
 - Validate output.
-- Lưu `result.xlsx`.
+- Lưu mỗi tuần một file `result_week_<n>.xlsx`.
 
 ------------------------------------------------------------------------
 
@@ -1039,7 +1029,7 @@ Prefix đề xuất: `/api/v1`.
 | GET | `/timetable/jobs/{job}` | Lấy thông tin/trạng thái job |
 | POST | `/timetable/jobs/{job}/analyze` | Phân tích và preview |
 | POST | `/timetable/jobs/{job}/generate` | Tạo file kết quả |
-| GET | `/timetable/jobs/{job}/download` | Tải file kết quả |
+| GET | `/timetable/jobs/{job}/download/{week}` | Tải file kết quả của một tuần |
 | DELETE | `/timetable/jobs/{job}` | Xóa job và file tạm |
 | GET | `/health` | Health check (không cần auth) |
 
@@ -1065,7 +1055,7 @@ Response:
     "target_file_name": "target.xlsx",
     "status": "uploaded",
     "weeks": [
-      { "week_number": 7, "source_sheet": "TUẦN 7", "target_sheet": null, "target_status": "missing", "selectable": false, "errors": [{ "code": "TARGET_WEEK_SHEET_MISSING", "message": "Chưa có sheet tuần 7 trong file đích — hãy copy sheet MẪU." }] },
+      { "week_number": 7, "source_sheet": "TUẦN 7", "target_sheet": null, "target_status": "missing", "selectable": false, "errors": [{ "code": "TARGET_WEEK_SHEET_MISSING", "message": "File đích không có sheet “TUẦN 7” hay sheet “MẪU” để lấy thời khóa biểu cho tuần 7." }] },
       { "week_number": 8, "source_sheet": "TUẦN 8", "target_sheet": "TUẦN 8", "target_status": "ready", "selectable": true, "errors": [] }
     ],
     "subjects": ["Tiếng Việt", "Toán", "Tiếng Anh", "Khoa học", "HĐTV/HĐTT"],
@@ -1114,18 +1104,18 @@ Request: giống analyze. Backend so sánh với `analysis.json`; nếu khác �
 Response:
 
 - Trạng thái.
-- Tên file kết quả.
-- Tóm tắt: số tuần đã điền, danh sách môn/tuần bị bỏ qua cần điền thủ công.
+- `files`: mỗi tuần một phần tử `{week_number, sheet_name, cells_written, file_name, download_url}`.
+- `manual_todo`: danh sách môn/tuần bị bỏ qua cần điền thủ công.
 
 ## 9.5. Download
 
-`GET /api/v1/timetable/jobs/{job}/download`
+`GET /api/v1/timetable/jobs/{job}/download/{week}`
 
 - Phải xác thực.
 - Kiểm tra job thuộc người dùng hiện tại (`owner` trong `meta.json`).
 - Kiểm tra output tồn tại và chưa hết hạn.
 - `Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`.
-- `Content-Disposition: attachment`, tên file gợi ý dạng `<tên file đích>_dongbo_<yyyymmdd-hhmm>.xlsx` (encode UTF-8 theo RFC 5987).
+- `Content-Disposition: attachment`, tên file gợi ý dạng `<tên file đích>_tuan<nn>_dongbo_<yyyymmdd-hhmm>.xlsx` (encode UTF-8 theo RFC 5987).
 - Không nhận đường dẫn file tùy ý từ client.
 
 ## 9.6. Format lỗi API
@@ -1151,13 +1141,13 @@ Không trả stack trace, đường dẫn nội bộ, secret hoặc thông tin s
 | `FILE_TOO_LARGE` | Lỗi | Request | File vượt quá dung lượng cho phép. |
 | `WORKBOOK_CORRUPT` | Lỗi | Request | Không mở được file, file có thể bị lỗi. |
 | ~~`TEMPLATE_SHEET_MISSING`~~ | — | — | Bỏ từ bản 1.12: sheet MẪU không còn bắt buộc trong file đích. |
-| `NO_TARGET_WEEK_SHEETS` | Lỗi | Request | File đích không có sheet tuần nào (tên sheet “TUẦN 10” hoặc A1 “TUẦN 10 (…)”). |
+| `NO_TARGET_WEEK_SHEETS` | Lỗi | Request | File đích có nhiều sheet nhưng không có sheet “MẪU” hay “TUẦN n”. |
 | `NO_WEEK_SHEETS` | Lỗi | Request | File nguồn không có sheet tuần nào. |
 | `JOB_NOT_FOUND` | Lỗi | Request | Phiên xử lý đã hết hạn, vui lòng upload lại. |
 | `ANALYSIS_OUTDATED` | Lỗi | Request | Lựa chọn đã thay đổi, vui lòng phân tích lại. |
 | `PROCESSING_TIMEOUT` | Lỗi | Request | Xử lý quá lâu, vui lòng thử lại với ít tuần hơn. |
-| `TARGET_WEEK_SHEET_MISSING` | Chặn tuần | Tuần | Chưa có sheet TUẦN X — hãy copy sheet MẪU. |
-| `TARGET_WEEK_HAS_DATA` | Chặn tuần | Tuần | Sheet TUẦN X đã có dữ liệu, bỏ qua. |
+| `TARGET_WEEK_SHEET_MISSING` | Chặn tuần | Tuần | File đích không có sheet “TUẦN X” hay “MẪU” để lấy thời khóa biểu. |
+| `TARGET_WEEK_HAS_DATA` | Chặn tuần | Tuần | Sheet … của file đích đã có tên bài, bỏ qua. |
 | `DUPLICATE_WEEK_SHEET` | Chặn tuần | Tuần | Có nhiều sheet cùng là TUẦN X. |
 | `INVALID_SHEET_STRUCTURE` | Chặn tuần | Tuần | Sheet TUẦN X không đúng cấu trúc mẫu (ô …). |
 | `INVALID_SOURCE_DATE` | Chặn tuần | Tuần | Không đọc được ngày tháng của TUẦN X trong file nguồn. |
@@ -1273,7 +1263,7 @@ storage/app/private/timetable-jobs/
     ├── weeks.json
     ├── analysis.json
     ├── generate.json
-    └── result.xlsx
+    └── result_week_<n>.xlsx   (mỗi tuần một file)
 ```
 
 `meta.json`:
@@ -1298,8 +1288,8 @@ Thư mục phải nằm ngoài public web root.
 
 - Upload tạo thư mục job và `meta.json`.
 - Analyze ghi `request.json` và `analysis.json`.
-- Generate tạo `result.xlsx`.
-- Download trả `result.xlsx`.
+- Generate tạo `result_week_<n>.xlsx` cho từng tuần; analyze lại thì xóa các file này.
+- Download trả file của tuần được yêu cầu.
 - Cleanup xóa toàn bộ thư mục job.
 
 ## 11.3. Cleanup
@@ -1557,17 +1547,17 @@ Dùng bản sao workbook thực tế đã ẩn dữ liệu nhạy cảm.
 12. Đồ dùng trống trong khi `MẪU` có nội dung mặc định.
 13. Tuần có merged cells.
 14. Sheet tuần có TKB khác `MẪU` (giáo viên đã sửa).
-15. Upload file kết quả lần trước làm file đích (làm việc tăng dần).
+15. Upload file kết quả lần trước làm file đích (báo đã có tên bài).
 16. Workbook lỗi/corrupt; file không phải `.xlsx`.
 
 ## 16.3. Test bảo toàn định dạng
 
 Theo ba mức ở mục 5.4:
 
-- Part ngoài các sheet được ghi: giống nguyên byte.
+- Part ngoài sheet được ghi và các part khai báo sheet (`workbook.xml`, rels, `[Content_Types].xml`, `app.xml`): giống nguyên byte.
 - Sheet được ghi: diff XML chỉ nằm ở nội dung các ô trong whitelist; thuộc tính `s` không đổi.
-- Render LibreOffice → PDF: trang của sheet không ghi giống từng pixel.
-- Sheet `MẪU` không đổi; không sheet nào bị thêm/bớt/đổi tên.
+- Render LibreOffice → PDF: sheet tách ra file riêng giống từng pixel so với trong file đích.
+- File kết quả có đúng một sheet, tên “TUẦN n”.
 - Workbook mở lại được bằng openpyxl và giá trị đọc lại đúng mapping.
 - **Thủ công trước khi nghiệm thu:** mở file kết quả bằng Microsoft Excel (và WPS nếu giáo viên dùng), xem bản in thử.
 
@@ -1636,8 +1626,8 @@ Bản production: https://teacher-workspace-lr8u.onrender.com
 - [x] Tuần có ngày nghỉ: môn bị ảnh hưởng (ở nguồn hoặc đích) bị bỏ qua, có thông báo — `test_day_off_week_7_against_target_timetable`, `test_day_off_skips_subjects_with_target_slot_that_day_even_if_counts_match`.
 - [x] Nguồn trống → đích trống — test writer (xóa giá trị ô).
 - [x] Ngày tháng và tiêu đề tuần lấy từ nguồn — `test_week_8_all_subjects` (A1, E35 khớp nguồn).
-- [x] Sheet `MẪU` không bị sửa; không sheet nào bị thêm/xóa/đổi tên — `test_only_patched_sheet_changes_and_styles_kept`.
-- [x] Định dạng mọi sheet giữ nguyên — so sánh byte/XML + render LibreOffice giống từng pixel (`test_untouched_sheet_renders_pixel_identical`).
+- [x] Mỗi tuần một file, chỉ có sheet “TUẦN n”, các part khác giữ nguyên — `test_single_sheet_target_makes_one_file_per_selected_week`, `test_other_sheets_are_dropped_and_references_fixed`.
+- [x] Định dạng mọi sheet giữ nguyên — so sánh byte/XML + render LibreOffice giống từng pixel (`test_extracted_sheet_renders_pixel_identical`).
 - [x] Không tự bù tuần khác — mỗi tuần ghép độc lập; không có logic lấy bài tuần khác.
 - [x] Không ghi đè file nguồn/đích — `test_inputs_are_never_modified`.
 - [ ] ⏳ Output mở được bằng **Microsoft Excel** — đã mở được bằng LibreOffice và openpyxl; cần người dùng xác nhận đã mở file kết quả bằng Excel/WPS không báo lỗi, định dạng đúng.
@@ -1733,7 +1723,7 @@ Chỉ chuyển sang deploy khi xử lý Excel local đúng.
 3. ✅ Sau upload chạy `list-weeks`, trả tuần + môn + môn tích sẵn. Engine báo lỗi nghiệp vụ → xóa job ngay.
 4. ✅ Analyze/generate qua `Process` (Symfony Process), timeout cấu hình; khóa job bằng `flock` (`JOB_BUSY`); analyze lại thì xóa `result.xlsx` cũ.
 5. ✅ Đổi mã thoát Python → lỗi API: 1 → mã lỗi của engine (422, riêng `ANALYSIS_OUTDATED` 409); khác/timeout → `PROCESSING_FAILED` 500 / `PROCESSING_TIMEOUT` 504. Log stderr Python kèm job ID.
-6. ✅ Download: tên file `<tên file đích>_dongbo_<yyyymmdd-hhmm>.xlsx` (giờ Việt Nam), `no-store`, `nosniff`; tải lại được tới khi job hết hạn.
+6. ✅ Download: tên file `<tên file đích>_tuan<nn>_dongbo_<yyyymmdd-hhmm>.xlsx` (giờ Việt Nam), `no-store`, `nosniff`; tải lại được tới khi job hết hạn.
 7. ✅ Cleanup: xóa job hết hạn mỗi lần tạo job mới hoặc khi truy cập; giới hạn số job (xóa job cũ nhất); job của người khác/không tồn tại/hết hạn đều trả `JOB_NOT_FOUND`.
 8. ✅ Test: 33 test Laravel (auth, rate limit, định dạng lỗi, upload, toàn bộ luồng với engine Python thật, quyền sở hữu, hết hạn, giới hạn job, lỗi engine). Kiểm tra thủ công qua HTTP thật: thiếu CSRF token → 419; đủ luồng login → upload → analyze → generate → download → logout.
 
@@ -1841,7 +1831,7 @@ Còn mở:
 
 ## Giai đoạn 1.5 — Tiện ích lịch báo giảng
 
-- Tùy chọn tự động copy sheet `MẪU` để tạo sheet tuần còn thiếu. Không dùng openpyxl (Phase 0 đã chứng minh làm đổi định dạng); nếu làm thì nhân bản part XML của `MẪU` và cập nhật `workbook.xml`, rels, `[Content_Types].xml`, `docProps/app.xml`.
+- Tùy chọn gộp nhiều tuần vào một file (mỗi tuần một sheet). Không dùng openpyxl (Phase 0 đã chứng minh làm đổi định dạng); nếu làm thì nhân bản part XML của `MẪU` và cập nhật `workbook.xml`, rels, `[Content_Types].xml`, `docProps/app.xml`.
 - Tùy chọn **dồn bài sang tuần sau**: coi bài của mỗi môn là hàng đợi liên tục qua nhiều tuần, giải quyết lệch số tiết và nghỉ lễ mà không phải điền tay.
 - Nhiều sheet mẫu (`MẪU HK1`, `MẪU HK2`).
 - Lưu cấu hình môn phía server khi đã có database.
@@ -1893,8 +1883,8 @@ Nội dung này sẽ được đưa vào `CLAUDE.md` của repository.
 4. Không hardcode tọa độ ô Excel trong code; dùng `template_profile.json`.
 5. Không dùng AI để phân phối tiết học.
 6. Không copy dữ liệu theo vị trí dòng nguồn.
-7. Không tạo, xóa, đổi tên sheet; không copy sheet `MẪU` bằng code trong MVP.
-8. Không thay đổi sheet `MẪU`.
+7. Không tạo sheet mới bằng code. Mỗi tuần một file kết quả, chỉ giữ sheet của tuần đó, tên “TUẦN n” (mục 4.1).
+8. Không sửa file đích đã upload.
 9. Đọc bằng openpyxl, **ghi bằng sửa trực tiếp XML** (mục 5.3); không dùng `openpyxl.save()` cho file kết quả; không đổi style; không copy style từ file nguồn.
 10. Không ghi đè file nguồn hoặc file đích.
 11. Khi không chắc chắn (lệch số tiết, ngày nghỉ, tên môn lạ): bỏ qua và báo, không đoán.

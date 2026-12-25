@@ -73,7 +73,7 @@ Laravel gọi engine theo từng job (thư mục chứa `source.xlsx`, `target.x
 ```sh
 python/.venv/bin/python python/process_timetable.py list-weeks --job-dir <thư mục job>   # -> weeks.json
 python/.venv/bin/python python/process_timetable.py analyze    --job-dir <thư mục job>   # -> analysis.json
-python/.venv/bin/python python/process_timetable.py generate   --job-dir <thư mục job>   # -> generate.json + result.xlsx
+python/.venv/bin/python python/process_timetable.py generate   --job-dir <thư mục job>   # -> generate.json + result_week_<n>.xlsx
 ```
 
 Ví dụ `request.json`: `{"weeks": [8], "selected_subjects": ["Toán", "Tiếng Việt"], "manual_days_off": []}`.
@@ -90,7 +90,7 @@ Tất cả dưới `/api/v1`, cùng domain với giao diện, dùng session cook
 | GET / DELETE | `/timetable/jobs/{id}` | Xem / xóa job |
 | POST | `/timetable/jobs/{id}/analyze` | Phân tích, xem trước |
 | POST | `/timetable/jobs/{id}/generate` | Tạo file kết quả |
-| GET | `/timetable/jobs/{id}/download` | Tải file `.xlsx` |
+| GET | `/timetable/jobs/{id}/download/{tuần}` | Tải file `.xlsx` của một tuần |
 
 Chi tiết request/response và mã lỗi: mục 9 của tài liệu thiết kế.
 

@@ -106,7 +106,7 @@ describe('unavailable weeks', () => {
 
   it('groups target-missing / has-data weeks and keeps other errors separate', () => {
     const groups = unavailableGroups(weeks)
-    expect(groups.map((g) => g.title)).toEqual(['File đích không có sheet cho tuần này', 'Sheet đã có dữ liệu (bỏ qua)', 'Tuần 4'])
+    expect(groups.map((g) => g.title)).toEqual(['File đích không có thời khóa biểu cho tuần này', 'File đích đã có tên bài (bỏ qua)', 'Tuần 4'])
     expect(groups[0].text).toMatch(/^Tuần 9, Tuần 11 — /)
     expect(groups[2].text).toBe('Sai cấu trúc')
   })

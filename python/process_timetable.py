@@ -7,7 +7,7 @@ Commands:
     check        Diagnostics: dependency versions + config validity, printed as JSON on stdout.
     list-weeks   -> <job-dir>/weeks.json
     analyze      -> <job-dir>/analysis.json   (reads request.json)
-    generate     -> <job-dir>/generate.json + result.xlsx   (reads request.json, analysis.json)
+    generate     -> <job-dir>/generate.json + result_week_<n>.xlsx   (reads request.json, analysis.json)
 
 Contract for job commands: results go to a JSON file in the job dir, never to stdout;
 logs go to stderr as JSON lines. Exit codes: 0 ok, 1 business error (written to the

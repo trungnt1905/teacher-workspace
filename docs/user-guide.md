@@ -9,17 +9,17 @@ báo giảng của lớp bạn (file đích), **theo đúng thời khóa biểu 
 
 ## 1. Chuẩn bị file (trên máy tính, bằng Excel)
 
-**File nguồn:** lịch báo giảng của lớp khác, có tuần cần lấy (một file một tuần, hoặc một file nhiều tuần đều được). Không cần sửa gì.
+**File nguồn:** lịch báo giảng của lớp khác, có các tuần cần lấy (một file một tuần, hoặc một file nhiều tuần đều được). Không cần sửa gì.
 
-**File đích:** lịch báo giảng của lớp bạn, thường **mỗi tuần một file**, tạo từ file mẫu chuẩn **MAU_LBG.xlsx** (đã có thời khóa biểu lớp bạn):
+**File đích:** file mẫu có **thời khóa biểu của lớp bạn** (ví dụ **MAU_LBG.xlsx**), cột **Tên bài để trống**. Dùng một file mẫu này cho mọi tuần:
 
-1. Copy file mẫu thành file mới (không cần đổi tên sheet, không cần sửa ngày tháng).
-2. Nếu tuần đó thời khóa biểu khác bình thường, sửa luôn cột **Môn** trên sheet.
-3. Lưu file dạng **.xlsx**.
+- **Không cần** đổi tên sheet, copy sheet hay sửa ngày tháng. Tên sheet là gì cũng được.
+- Các tuần chọn được lấy từ **file nguồn**. Ví dụ file nguồn có tuần 1 đến 19 thì chọn được tuần 1 đến 19.
+- Mỗi tuần bạn chọn được tạo thành **một file riêng**.
+- Tuần nào thời khóa biểu khác bình thường: copy file mẫu, sửa cột **Môn**, lưu lại rồi làm riêng tuần đó.
 
-Ở bước chọn tuần, danh sách tuần lấy từ **file nguồn**. File đích chỉ có một sheet thì mỗi lần chọn **một tuần** —
-tên bài, đồ dùng, tiêu đề và ngày tháng của tuần đó được điền vào sheet, và tên sheet tự đổi thành “TUẦN n”. (File đích có nhiều sheet “TUẦN n” vẫn dùng
-được: tuần nào có sheet thì điền vào sheet đó.) File kiểu cũ (bảng lệch dòng so với mẫu) vẫn đọc được.
+File đích có nhiều sheet vẫn dùng được: tuần có sheet “TUẦN n” lấy thời khóa biểu của sheet đó, các tuần khác lấy từ sheet “MẪU”.
+File kiểu cũ (bảng lệch dòng so với mẫu) vẫn đọc được.
 
 > Nếu file của bạn là `.xls`, mở bằng Excel → **File → Save As** → chọn **Excel Workbook (.xlsx)**.
 
@@ -37,15 +37,15 @@ Vào menu **Lịch báo giảng**.
 
 **Bước 2 — Chọn tuần và môn:**
 
-- Các ô **Tuần**: ô trắng là tuần chọn được, ô xanh là tuần đang chọn. Ô viền nét đứt là tuần chưa dùng được (chấm cam:
-  file đích không có sheet cho tuần đó; chấm xám: sheet đã có dữ liệu; chấm đỏ: không đọc được bảng). Dòng nhắc bên dưới nói rõ cần làm gì.
+- Các ô **Tuần**: ô trắng là tuần chọn được, ô xanh là tuần đang chọn. Chọn một hay nhiều tuần đều được. Ô viền nét đứt là tuần chưa dùng được (chấm cam:
+  file đích không có thời khóa biểu cho tuần đó; chấm xám: file đích đã có tên bài; chấm đỏ: không đọc được bảng). Dòng nhắc bên dưới nói rõ cần làm gì.
 - Các ô **Môn**: tích môn nào thì điền môn đó. Nút **Mặc định** bỏ các môn giáo viên bộ môn dạy. Lựa chọn được nhớ cho lần sau.
 - Bấm **Phân tích và xem trước**.
 
 **Bước 3 — Xem trước:**
 
-- Khối **Tiêu đề và ngày tháng**: tiêu đề tuần, ngày từng thứ và ngày ký sẽ được sửa theo file nguồn — bảng ghi rõ
-  giá trị hiện tại và giá trị mới. Bạn không cần tự sửa ngày khi copy sheet tuần.
+- Khối **Tên sheet, tiêu đề và ngày tháng**: tên sheet, tiêu đề tuần, ngày từng thứ và ngày ký sẽ được sửa theo file nguồn — bảng ghi rõ
+  giá trị hiện tại và giá trị mới. Bạn không cần tự sửa.
 - Mỗi môn hiện **Điền** (xanh) hoặc **Bỏ qua** (cam) kèm lý do. Bấm vào một môn để xem từng tiết sẽ điền.
 - Hàng **Ngày nghỉ**: nếu tuần có ngày nghỉ mà hệ thống chưa nhận ra (hoặc nhận nhầm), bấm vào ngày đó để đổi
   *Đi học ↔ Nghỉ*. Hệ thống tự phân tích lại.
@@ -53,7 +53,7 @@ Vào menu **Lịch báo giảng**.
 
 **Bước 4 — Kết quả:**
 
-- Bấm **Tải file Excel** để tải file kết quả về máy. File gốc của bạn không bị thay đổi.
+- Mỗi tuần có một nút **Tải file** riêng. File gốc của bạn không bị thay đổi.
 - Mục **Việc cần làm thủ công** liệt kê các môn chưa được điền — mở file kết quả và điền tay (có nút **Sao chép**, **In**).
 - **Làm lượt mới** để xử lý file khác.
 
@@ -72,8 +72,8 @@ Ngày nghỉ được nhận ra khi cả buổi ở file nguồn không có tên
 
 ## 5. Lưu ý
 
-- Chỉ điền vào **sheet tuần còn trống**. Muốn làm lại một tuần: dùng lại file mẫu trống của tuần đó.
-- Có thể làm dần: dùng file kết quả lần trước làm file đích cho lần sau — các tuần đã điền sẽ tự bỏ qua.
+- File đích phải **để trống cột Tên bài**. Nếu đã có tên bài (ví dụ lấy nhầm file kết quả lần trước), hệ thống bỏ qua để không ghi đè.
+- Muốn làm lại hoặc làm tiếp tuần khác: dùng lại chính file mẫu trống đó.
 - File tải lên chỉ dùng để xử lý và **tự xóa sau tối đa 60 phút** (hoặc khi bấm *Làm lượt mới* / *Đăng xuất*).
   Nếu thấy thông báo **"Phiên xử lý đã hết hạn"**, chỉ cần tải file lên lại.
 - Mỗi file tối đa **5MB**.

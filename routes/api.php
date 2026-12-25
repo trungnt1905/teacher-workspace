@@ -23,6 +23,6 @@ Route::middleware('auth')->prefix('timetable/jobs')->name('timetable.jobs.')->gr
     Route::get('/{job}', [TimetableJobController::class, 'show'])->name('show');
     Route::post('/{job}/analyze', [TimetableJobController::class, 'analyze'])->name('analyze');
     Route::post('/{job}/generate', [TimetableJobController::class, 'generate'])->name('generate');
-    Route::get('/{job}/download', [TimetableJobController::class, 'download'])->name('download');
+    Route::get('/{job}/download/{week}', [TimetableJobController::class, 'download'])->whereNumber('week')->name('download');
     Route::delete('/{job}', [TimetableJobController::class, 'destroy'])->name('destroy');
 });

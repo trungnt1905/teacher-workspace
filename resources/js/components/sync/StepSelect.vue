@@ -13,9 +13,7 @@ const defaults = computed(() => sync.job?.default_selected_subjects ?? [])
 const reasons = computed(() => unavailableGroups(weeks.value))
 const canAnalyze = computed(() => sync.selectedWeeks.length > 0 && sync.selectedSubjects.length > 0 && !sync.busy)
 
-const PROBLEM_TEXT = { target_missing: 'File đích không có sheet cho tuần này', has_data: 'Sheet đã có dữ liệu', error: 'Không đọc được sheet' }
-// One-sheet target (file made from the template): exactly one source week per run.
-const singleSheet = computed(() => sync.job?.single_target_sheet ?? null)
+const PROBLEM_TEXT = { target_missing: 'File đích không có thời khóa biểu cho tuần này', has_data: 'File đích đã có tên bài', error: 'Không đọc được sheet' }
 
 function tileClass(week) {
   const problem = weekProblem(week)
@@ -26,10 +24,6 @@ function tileClass(week) {
 function toggleWeek(week) {
   if (!week.selectable) return
   const n = week.week_number
-  if (singleSheet.value) {
-    sync.selectedWeeks = sync.selectedWeeks.includes(n) ? [] : [n]
-    return
-  }
   sync.selectedWeeks = sync.selectedWeeks.includes(n) ? sync.selectedWeeks.filter((w) => w !== n) : [...sync.selectedWeeks, n]
 }
 
@@ -46,17 +40,17 @@ function toggleSubject(subject) {
     <section class="group">
       <div class="group-head">
         <h3>Tuần <span class="muted count">{{ sync.selectedWeeks.length }}/{{ sync.selectableWeeks.length }} đã chọn</span></h3>
-        <div v-if="!singleSheet" class="bulk">
+        <div class="bulk">
           <button type="button" class="btn btn-link" @click="sync.selectedWeeks = [...sync.selectableWeeks]">Chọn tất cả</button>
           <button type="button" class="btn btn-link" @click="sync.selectedWeeks = []">Bỏ chọn</button>
         </div>
       </div>
 
-      <p v-if="singleSheet" class="callout">
+      <p class="callout">
         <Info />
         <span>
-          File đích chỉ có một sheet (<strong>{{ singleSheet }}</strong>): <strong>chọn 1 tuần</strong> — tên bài, đồ dùng,
-          tiêu đề và ngày tháng của tuần đó sẽ được điền vào sheet này, và sheet được đổi tên thành “TUẦN n”.
+          Chọn một hoặc nhiều tuần — <strong>mỗi tuần tạo ra một file riêng</strong>. File đích chỉ cung cấp thời khóa biểu;
+          tên sheet, tiêu đề và ngày tháng được điền theo từng tuần của file nguồn.
         </span>
       </p>
 
@@ -73,7 +67,7 @@ function toggleSubject(subject) {
       <div class="legend small">
         <span><i class="sw selected"></i>Đã chọn</span>
         <span><i class="sw ready"></i>Sẵn sàng</span>
-        <span><i class="sw target_missing"></i>File đích chưa có sheet</span>
+        <span><i class="sw target_missing"></i>File đích thiếu thời khóa biểu</span>
         <span><i class="sw has_data"></i>Đã có dữ liệu</span>
         <span><i class="sw error"></i>Không đọc được</span>
       </div>
@@ -86,7 +80,7 @@ function toggleSubject(subject) {
       </ul>
       <p v-if="sync.selectableWeeks.length === 0" class="callout warn">
         <AlertTriangle />
-        <span>Chưa có tuần nào đồng bộ được. Dùng file đích chỉ có một sheet (ví dụ file mẫu), hoặc file đích có sheet “TUẦN n” còn trống.</span>
+        <span>Chưa có tuần nào đồng bộ được. File đích cần có thời khóa biểu và để trống cột Tên bài.</span>
       </p>
     </section>
 

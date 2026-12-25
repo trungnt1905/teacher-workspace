@@ -1,7 +1,7 @@
 """Job commands run by the CLI: list-weeks, analyze, generate (DETAIL_DESIGN §8.3, §8.4, §8.10).
 
 Job directory layout (§11.1): source.xlsx, target.xlsx, request.json -> weeks.json / analysis.json /
-generate.json / result.xlsx. The uploaded files are never modified.
+generate.json / result_week_<n>.xlsx (one file per week). The uploaded files are never modified.
 """
 
 from __future__ import annotations
@@ -17,16 +17,20 @@ from openpyxl.workbook.workbook import Workbook
 from .config import Config, load_config
 from .day_off_detector import detect_off_sessions
 from .errors import EngineError, issue
-from .normalization import SubjectNormalizer, week_number
+from .normalization import SubjectNormalizer, clean_text, week_number
 from .timetable_matcher import DEFAULT_LESSON_MAX_CHARS, match_week
 from .layout import resolve_layout
 from .timetable_parser import WeekSheet, parse_week_sheet
 from .validators import source_date_issues, target_status
 from .workbook_reader import open_workbook, week_sheets
-from .workbook_writer import verify_written, write_workbook
+from .workbook_writer import verify_week_file, write_week_file
 
 SOURCE, TARGET, REQUEST = "source.xlsx", "target.xlsx", "request.json"
-ANALYSIS, RESULT = "analysis.json", "result.xlsx"
+ANALYSIS = "analysis.json"
+
+
+def result_name(week_no: int) -> str:
+    return f"result_week_{week_no}.xlsx"
 
 
 def sha256(path: Path) -> str:
@@ -51,31 +55,32 @@ class Inputs:
     target: Workbook
     source_weeks: dict[int, list[str]]
     target_weeks: dict[int, list[str]]
-    # One-sheet target whose sheet is not named "TUẦN n" (e.g. MẪU, Sheet1): it receives ANY one selected
-    # source week (one file per week, §4.1). None when the target has its own week sheets.
-    single_sheet: str | None = None
+    # Target sheet holding the class timetable, used for every week without its own "TUẦN n" sheet: the only
+    # sheet of the target (whatever its name) or, in a multi-sheet target, MẪU (§4.1).
+    template_sheet: str | None = None
 
 
 def _load_inputs(job_dir: Path) -> Inputs:
     cfg = load_config()
     profile = cfg.profile
     source = open_workbook(job_dir / SOURCE, "File nguồn")
-    # The target only needs week sheets; MẪU is optional (it is just what the teacher copies from).
     target = open_workbook(job_dir / TARGET, "File đích")
     source_weeks = week_sheets(source, profile)
     if not source_weeks:
         raise EngineError("NO_WEEK_SHEETS", "File nguồn không có sheet tuần nào (tên sheet hoặc ô tiêu đề dạng “TUẦN 10”).")
-    single_sheet = None
-    if len(target.worksheets) == 1 and week_number(target.worksheets[0].title, profile["week_sheet_pattern"]) is None:
-        # e.g. a one-week file made from the template: its only sheet takes whichever week is chosen.
-        single_sheet, target_weeks = target.worksheets[0].title, {}
+    names = [ws.title for ws in target.worksheets]
+    if len(names) == 1:
+        # The target only provides the timetable: its sheet name and title do not matter.
+        template_sheet, target_weeks = names[0], {}
     else:
+        wanted = clean_text(profile["template_sheet"]).casefold()
+        template_sheet = next((n for n in names if clean_text(n).casefold() == wanted), None)
         target_weeks = week_sheets(target, profile)
-        if not target_weeks:
+        if not target_weeks and template_sheet is None:
             raise EngineError("NO_TARGET_WEEK_SHEETS",
-                              "File đích không có sheet tuần nào. Dùng file đích chỉ có một sheet (ví dụ file mẫu), "
-                              "hoặc đặt tên sheet dạng “TUẦN 10”.")
-    return Inputs(cfg, SubjectNormalizer(cfg.subjects), source, target, source_weeks, target_weeks, single_sheet)
+                              "File đích có nhiều sheet nhưng không có sheet “MẪU” hay “TUẦN n”. Hãy dùng file chỉ có "
+                              "một sheet thời khóa biểu, hoặc đặt tên sheet thời khóa biểu là “MẪU”.")
+    return Inputs(cfg, SubjectNormalizer(cfg.subjects), source, target, source_weeks, target_weeks, template_sheet)
 
 
 @dataclass
@@ -106,7 +111,7 @@ class WeekInspection:
 def _inspect_week(no: int, inp: Inputs) -> WeekInspection:
     profile = inp.cfg.profile
     src_names = inp.source_weeks.get(no, [])
-    dst_names = [inp.single_sheet] if inp.single_sheet else inp.target_weeks.get(no, [])
+    dst_names = inp.target_weeks.get(no) or ([inp.template_sheet] if inp.template_sheet else [])
     errors: list[dict] = []
     src_name = src_names[0] if src_names else None
     dst_name = dst_names[0] if len(dst_names) == 1 else None
@@ -125,8 +130,7 @@ def _inspect_week(no: int, inp: Inputs) -> WeekInspection:
     elif not dst_names:
         status = "missing"
         errors.append(issue("TARGET_WEEK_SHEET_MISSING",
-                            f"File đích không có sheet cho tuần {no} — dùng file đích chỉ có một sheet "
-                            f"(ví dụ file mẫu), hoặc thêm sheet “TUẦN {no}”.", week=no))
+                            f"File đích không có sheet “TUẦN {no}” hay sheet “MẪU” để lấy thời khóa biểu cho tuần {no}.", week=no))
     else:
         dst_layout, problems = resolve_layout(inp.target[dst_name], profile, strict_merges=True)
         if problems:
@@ -152,7 +156,7 @@ def _inspect_week(no: int, inp: Inputs) -> WeekInspection:
         inspection.target = parse_week_sheet(inp.target[dst_name], dst_layout, inp.normalizer)
         if target_status(inspection.target) == "has_data":
             inspection.target_status = "has_data"
-            errors.append(issue("TARGET_WEEK_HAS_DATA", f"Sheet {dst_name} đã có dữ liệu, bỏ qua.", week=no, sheet=dst_name))
+            errors.append(issue("TARGET_WEEK_HAS_DATA", f"Sheet {dst_name} của file đích đã có tên bài, bỏ qua — cột Tên bài phải để trống.", week=no, sheet=dst_name))
 
     return inspection
 
@@ -160,11 +164,10 @@ def _inspect_week(no: int, inp: Inputs) -> WeekInspection:
 def _subject_list(inp: Inputs) -> list[str]:
     """Subjects found in the source weeks and the target sheet(s), config order first."""
     profile, found = inp.cfg.profile, set()
-    # Subjects of the source weeks and of the target sheet(s) they can be written to.
     sheets = [inp.source[n] for names in inp.source_weeks.values() for n in names]
     sheets += [inp.target[n] for names in inp.target_weeks.values() for n in names]
-    if inp.single_sheet:
-        sheets.append(inp.target[inp.single_sheet])
+    if inp.template_sheet:
+        sheets.append(inp.target[inp.template_sheet])
     for ws in sheets:
         layout, _ = resolve_layout(ws, profile, strict_merges=False)
         if layout:
@@ -176,7 +179,7 @@ def _subject_list(inp: Inputs) -> list[str]:
 
 def list_weeks(job_dir: Path) -> dict:
     inp = _load_inputs(job_dir)
-    # The teacher picks weeks from the SOURCE; each goes to its target sheet (or to the single sheet).
+    # The teacher picks weeks from the SOURCE; the target only gives the timetable.
     weeks = [_inspect_week(no, inp).summary() for no in inp.source_weeks]
     subjects = _subject_list(inp)
     excluded = set(inp.cfg.subjects.get("default_excluded_subjects", []))
@@ -185,9 +188,6 @@ def list_weeks(job_dir: Path) -> dict:
         "weeks": weeks,
         "subjects": subjects,
         "default_selected_subjects": [s for s in subjects if s not in excluded],
-        # One-sheet target: only one week per run (the UI then selects weeks like radio buttons).
-        "single_target_sheet": inp.single_sheet,
-        "max_weeks": 1 if inp.single_sheet else None,
         # Day/session labels for the day-off toggles in the UI (no layout hardcoded in the frontend).
         "days": [{"label": d["label"], "sessions": list(d["sessions"])} for d in inp.cfg.profile["days"]],
     }
@@ -236,10 +236,6 @@ def analyze(job_dir: Path) -> dict:
     selected = set(request["selected_subjects"])
     max_chars = profile.get("lesson_max_chars", DEFAULT_LESSON_MAX_CHARS)
 
-    if inp.single_sheet and len(request["weeks"]) > 1:
-        raise EngineError("INVALID_REQUEST",
-                          f"File đích chỉ có một sheet ({inp.single_sheet}) — mỗi lần chỉ chọn được một tuần.")
-
     weeks = []
     for no in request["weeks"]:
         ins = _inspect_week(no, inp)
@@ -265,10 +261,9 @@ def analyze(job_dir: Path) -> dict:
         week.update(status="ready", days_off=[o.to_dict() for o in off], subjects=match.subjects,
                     warnings=match.warnings, header_changes=changes)
         week["writes"] = {**{c["cell"]: c["to"] for c in changes}, **match.writes}
-        # One-sheet target: its tab is renamed to the chosen week (e.g. "MẪU" -> "TUẦN 8").
-        new_name = f"TUẦN {no}"
-        if inp.single_sheet and ins.target_sheet != new_name:
-            week["sheet_rename"] = {"from": ins.target_sheet, "to": new_name}
+        # In the week's file the tab is named "TUẦN n", unless it already names that week (e.g. "TUẦN 08").
+        if week_number(ins.target_sheet, profile["week_sheet_pattern"]) != no:
+            week["sheet_rename"] = {"from": ins.target_sheet, "to": f"TUẦN {no}"}
 
     result = {
         "success": True,
@@ -296,26 +291,25 @@ def generate(job_dir: Path) -> dict:
         raise EngineError("NOTHING_TO_GENERATE", "Không có tuần/môn nào đủ điều kiện để điền.")
 
     profile = load_config().profile
-    ready = [w for w in analysis["weeks"] if w["status"] == "ready" and (w["writes"] or w.get("sheet_rename"))]
-    edits = {w["target_sheet"]: w["writes"] for w in ready}
-    renames = {w["sheet_rename"]["from"]: w["sheet_rename"]["to"] for w in ready if w.get("sheet_rename")}
+    ready = [w for w in analysis["weeks"] if w["status"] == "ready" and (w["writes"] or w["sheet_rename"])]
 
-    # Whitelist per sheet comes from re-reading the target's layout, not from analysis.json.
+    # One file per week. The whitelist comes from re-reading the target's layout, not from analysis.json.
     target = open_workbook(job_dir / TARGET, "File đích")
-    allowed = {}
-    for sheet in edits:
+    files = []
+    for week in ready:
+        sheet, edits = week["target_sheet"], week["writes"]
+        tab_name = week["sheet_rename"]["to"] if week["sheet_rename"] else sheet
         layout, problems = resolve_layout(target[sheet], profile, strict_merges=True)
         if layout is None:
             raise EngineError("INVALID_SHEET_STRUCTURE", f"Sheet {sheet} của file đích không đọc được bảng: {'; '.join(problems)}.")
-        allowed[sheet] = layout.allowed_cells()
-
-    tmp = job_dir / "result.partial.xlsx"  # openpyxl (used by verify) only opens *.xlsx names
-    try:
-        write_workbook(job_dir / TARGET, tmp, edits, allowed, renames)
-        verify_written(job_dir / TARGET, tmp, edits, renames)
-        os.replace(tmp, job_dir / RESULT)
-    finally:
-        tmp.unlink(missing_ok=True)
+        tmp = job_dir / "result.partial.xlsx"  # openpyxl (used by verify) only opens *.xlsx names
+        try:
+            write_week_file(job_dir / TARGET, tmp, sheet, tab_name, edits, layout.allowed_cells())
+            verify_week_file(job_dir / TARGET, tmp, sheet, tab_name, edits)
+            os.replace(tmp, job_dir / result_name(week["week_number"]))
+        finally:
+            tmp.unlink(missing_ok=True)
+        files.append({"week_number": week["week_number"], "sheet_name": tab_name, "cells_written": len(edits)})
 
     manual_todo = [
         {"week_number": w["week_number"], "code": warn["code"], "message": warn["message"]}
@@ -327,9 +321,6 @@ def generate(job_dir: Path) -> dict:
     ]
     return {
         "success": True,
-        "output_file": RESULT,
-        "weeks_filled": sorted(w["week_number"] for w in analysis["weeks"] if w["target_sheet"] in edits),
-        "cells_written": sum(len(e) for e in edits.values()),
-        "renamed_sheets": [{"from": old, "to": new} for old, new in renames.items()],
+        "files": files,
         "manual_todo": manual_todo,
     }

@@ -19,6 +19,17 @@ class TimetableJob
         return $this->dir.DIRECTORY_SEPARATOR.$file;
     }
 
+    /** Engine output for one week (python/common/jobs.py: result_name). */
+    public static function resultFile(int $week): string
+    {
+        return "result_week_{$week}.xlsx";
+    }
+
+    public function deleteResults(): void
+    {
+        array_map('unlink', glob($this->path('result_week_*.xlsx')) ?: []);
+    }
+
     public function has(string $file): bool
     {
         return is_file($this->path($file));

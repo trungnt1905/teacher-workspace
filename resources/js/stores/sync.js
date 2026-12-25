@@ -84,8 +84,8 @@ export const useSyncStore = defineStore('sync', {
 
     useJob(job) {
       this.job = job
-      // One-sheet target: the teacher picks ONE source week; otherwise every ready week is pre-selected.
-      this.selectedWeeks = job.max_weeks === 1 ? [] : job.weeks.filter((w) => w.selectable).map((w) => w.week_number)
+      // The source may hold a whole term: the teacher picks the weeks, unless there is only one.
+      this.selectedWeeks = this.selectableWeeks.length === 1 ? [...this.selectableWeeks] : []
       this.selectedSubjects = initialSubjects(job.subjects, job.default_selected_subjects)
       this.manualDaysOff = []
       this.analysis = null

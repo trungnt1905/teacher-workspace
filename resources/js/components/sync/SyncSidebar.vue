@@ -62,14 +62,14 @@ function state(step) {
     <details class="card block guide" :open="sync.step === 1">
       <summary><Info /> Chuẩn bị file đích</summary>
       <ol>
-        <li>Mỗi tuần một file: copy file mẫu <strong>MAU_LBG</strong> (đã có thời khóa biểu lớp bạn) thành file mới.</li>
-        <li>Không cần đổi tên sheet hay sửa ngày tháng — ở bước 2 bạn chọn tuần, hệ thống điền tiêu đề, ngày và tên bài theo file nguồn.</li>
-        <li>Nếu tuần đó thời khóa biểu khác, sửa cột Môn ngay trên sheet.</li>
-        <li>Lưu file (.xlsx) rồi tải lên cùng file nguồn (file nguồn có thể chứa nhiều tuần).</li>
-        <li>File có nhiều sheet “TUẦN n” vẫn dùng được: tuần nào có sheet thì điền vào sheet đó.</li>
+        <li>Chỉ cần một file mẫu (ví dụ <strong>MAU_LBG</strong>) có thời khóa biểu lớp bạn, cột Tên bài để trống.</li>
+        <li>Không cần đổi tên sheet hay sửa ngày tháng — ở bước 2 bạn chọn các tuần có trong file nguồn, hệ thống điền tiêu đề, ngày và tên bài.</li>
+        <li>Mỗi tuần được tạo thành một file riêng, có nút tải riêng.</li>
+        <li>Tuần nào thời khóa biểu khác thì làm riêng: sửa cột Môn, lưu lại rồi tải lên và chọn tuần đó.</li>
+        <li>File có nhiều sheet: tuần có sheet “TUẦN n” dùng thời khóa biểu của sheet đó, các tuần khác dùng sheet “MẪU”.</li>
       </ol>
       <p class="muted small">
-        Hệ thống chỉ điền vào sheet tuần còn trống, giữ nguyên định dạng. File gốc không bị thay đổi — kết quả là một file mới.
+        Định dạng được giữ nguyên. File gốc không bị thay đổi — kết quả là các file mới.
         File cũ (bảng lệch dòng so với mẫu) vẫn đọc được: hệ thống tự tìm bảng theo nội dung.
       </p>
     </details>

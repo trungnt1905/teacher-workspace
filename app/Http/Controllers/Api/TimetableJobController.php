@@ -65,7 +65,7 @@ class TimetableJobController extends Controller
 
         $analysis = $this->jobs->withLock($job, function () use ($job, $request) {
             $job->writeJson('request.json', $request->engineRequest());
-            $job->has('result.xlsx') && unlink($job->path('result.xlsx'));
+            $job->deleteResults();
             $analysis = $this->engine->run('analyze', $job);
             $this->jobs->update($job, ['status' => 'preview_ready']);
 
@@ -93,25 +93,27 @@ class TimetableJobController extends Controller
 
         return response()->json(['success' => true, 'data' => [
             'job_id' => $job->id,
-            'file_name' => $this->resultFileName($job),
-            'download_url' => url("/api/v1/timetable/jobs/{$job->id}/download"),
-            'weeks_filled' => $summary['weeks_filled'],
-            'cells_written' => $summary['cells_written'],
-            'renamed_sheets' => $summary['renamed_sheets'] ?? [],
+            // One file per week, each with its own download link.
+            'files' => array_map(fn ($f) => $f + [
+                'file_name' => $this->resultFileName($job, $f['week_number']),
+                'download_url' => "/api/v1/timetable/jobs/{$job->id}/download/{$f['week_number']}",
+            ], $summary['files']),
             'manual_todo' => $summary['manual_todo'],
         ]]);
     }
 
-    public function download(Request $request, string $job): BinaryFileResponse
+    public function download(Request $request, string $job, int $week): BinaryFileResponse
     {
         $job = $this->jobs->find($job, $this->owner($request));
 
-        if (! $job->has('result.xlsx')) {
+        $file = TimetableJob::resultFile($week);
+
+        if (! $job->has($file)) {
             throw new ApiException('RESULT_NOT_READY', 'Chưa có file kết quả, vui lòng tạo file trước.', 404);
         }
 
         // Kept until the job expires so the teacher can download again (DETAIL_DESIGN §11.4).
-        return response()->download($job->path('result.xlsx'), $this->resultFileName($job), [
+        return response()->download($job->path($file), $this->resultFileName($job, $week), [
             'Content-Type' => self::XLSX_MIME,
             'Cache-Control' => 'no-store, private',
             'X-Content-Type-Options' => 'nosniff',
@@ -148,17 +150,14 @@ class TimetableJobController extends Controller
             'subjects' => $weeks['subjects'] ?? [],
             'default_selected_subjects' => $weeks['default_selected_subjects'] ?? [],
             'days' => $weeks['days'] ?? [],
-            // One-sheet target (e.g. a file made from the template): one week per run.
-            'single_target_sheet' => $weeks['single_target_sheet'] ?? null,
-            'max_weeks' => $weeks['max_weeks'] ?? null,
         ];
     }
 
-    /** "<target name>_dongbo_<yyyymmdd-hhmm>.xlsx" (DETAIL_DESIGN §9.5). */
-    private function resultFileName(TimetableJob $job): string
+    /** "<target name>_tuan<nn>_dongbo_<yyyymmdd-hhmm>.xlsx" (DETAIL_DESIGN §9.5). */
+    private function resultFileName(TimetableJob $job, int $week): string
     {
         $base = pathinfo($job->meta['target_file_name'], PATHINFO_FILENAME) ?: 'lich-bao-giang';
 
-        return $base.'_dongbo_'.now()->format('Ymd-Hi').'.xlsx';
+        return $base.sprintf('_tuan%02d_dongbo_', $week).now()->format('Ymd-Hi').'.xlsx';
     }
 }

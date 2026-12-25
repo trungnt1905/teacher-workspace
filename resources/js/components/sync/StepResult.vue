@@ -1,13 +1,14 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { Check, CheckCircle2, ChevronLeft, Copy, Download, FileSpreadsheet, Flag, Printer, RotateCcw } from 'lucide-vue-next'
-import { downloadUrl } from '../../services/timetable'
 import { useSyncStore } from '../../stores/sync'
 import { groupTodo, todoText } from '../../utils/timetable'
 import AppPanel from '../ui/AppPanel.vue'
 
 const sync = useSyncStore()
 const result = computed(() => sync.result)
+const files = computed(() => result.value?.files ?? [])
+const cellsWritten = computed(() => files.value.reduce((n, f) => n + f.cells_written, 0))
 const groups = computed(() => groupTodo(result.value?.manual_todo))
 const todoCount = computed(() => result.value?.manual_todo?.length ?? 0)
 const copied = ref(false)
@@ -28,22 +29,22 @@ async function copyTodo() {
 </script>
 
 <template>
-  <AppPanel eyebrow="Bước 4 · Kết quả" title="File đã sẵn sàng">
+  <AppPanel eyebrow="Bước 4 · Kết quả" title="Các file đã sẵn sàng">
     <div class="hero">
       <span class="hero-icon"><CheckCircle2 /></span>
       <div class="hero-text">
-        <h3>Đã tạo file thành công</h3>
-        <p class="muted small">File gốc của bạn không bị thay đổi. File kết quả được giữ trên máy chủ khoảng 60 phút — hãy tải về ngay.</p>
+        <h3>Đã tạo {{ files.length }} file</h3>
+        <p class="muted small">File gốc của bạn không bị thay đổi. Mỗi tuần là một file riêng, được giữ trên máy chủ khoảng 60 phút — hãy tải về ngay.</p>
       </div>
     </div>
 
     <div class="stats">
       <div class="stat">
-        <span class="stat-value">{{ result.weeks_filled.length }}</span>
+        <span class="stat-value">{{ files.length }}</span>
         <span class="muted small">Tuần đã điền</span>
       </div>
       <div class="stat">
-        <span class="stat-value">{{ result.cells_written }}</span>
+        <span class="stat-value">{{ cellsWritten }}</span>
         <span class="muted small">Ô đã ghi</span>
       </div>
       <div class="stat" :class="{ amber: todoCount }">
@@ -52,19 +53,18 @@ async function copyTodo() {
       </div>
     </div>
 
-    <div class="download">
-      <span class="icon-tile green"><FileSpreadsheet /></span>
-      <span class="dl-text">
-        <span class="dl-name" :title="result.file_name">{{ result.file_name }}</span>
-        <span class="muted small">{{ result.weeks_filled.map((w) => `Tuần ${w}`).join(', ') }}</span>
-        <span v-for="r in result.renamed_sheets ?? []" :key="r.from" class="muted small">
-          Đã đổi tên sheet: {{ r.from }} → <strong>{{ r.to }}</strong>
+    <ul class="downloads">
+      <li v-for="f in files" :key="f.week_number" class="download">
+        <span class="icon-tile green"><FileSpreadsheet /></span>
+        <span class="dl-text">
+          <strong>Tuần {{ f.week_number }}</strong>
+          <span class="dl-name muted small">{{ f.file_name }}</span>
         </span>
-      </span>
-      <a class="btn btn-primary btn-lg" :href="downloadUrl(sync.job.job_id)" :download="result.file_name">
-        <Download /> Tải file Excel
-      </a>
-    </div>
+        <a class="btn btn-primary" :href="f.download_url" :download="f.file_name" :aria-label="`Tải file tuần ${f.week_number}`">
+          <Download /> Tải file
+        </a>
+      </li>
+    </ul>
 
     <section v-if="groups.length" class="todo">
       <div class="todo-head">
@@ -76,7 +76,7 @@ async function copyTodo() {
           <button type="button" class="btn btn-ghost" @click="printPage"><Printer /> In</button>
         </div>
       </div>
-      <p class="muted small">Các môn dưới đây không được điền tự động. Mở file kết quả và điền tay.</p>
+      <p class="muted small">Các môn dưới đây không được điền tự động. Mở file của tuần đó và điền tay.</p>
       <div v-for="g in groups" :key="g.week" class="todo-week">
         <span class="pill amber">Tuần {{ g.week }}</span>
         <ul>
@@ -147,14 +147,21 @@ async function copyTodo() {
 .stat.amber .stat-value {
   color: var(--color-warning-strong);
 }
-.download {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
+.downloads {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
+}
+.download {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+}
+.download + .download {
+  border-top: 1px solid var(--color-border);
 }
 .dl-text {
   flex: 1;
@@ -163,7 +170,6 @@ async function copyTodo() {
   flex-direction: column;
 }
 .dl-name {
-  font-weight: 600;
   overflow-wrap: anywhere;
 }
 .todo {
@@ -208,7 +214,7 @@ async function copyTodo() {
   color: var(--color-text-secondary);
 }
 @media print {
-  .download,
+  .downloads,
   .tools,
   .stats {
     display: none;

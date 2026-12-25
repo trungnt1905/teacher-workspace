@@ -30,7 +30,3 @@ export async function generate(jobId, selection) {
 export async function deleteJob(jobId) {
   await api.delete(`/timetable/jobs/${jobId}`)
 }
-
-export function downloadUrl(jobId) {
-  return `/api/v1/timetable/jobs/${jobId}/download`
-}
